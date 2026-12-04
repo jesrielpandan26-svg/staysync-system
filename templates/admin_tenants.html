@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Tenants</h2>
+    <a href="{{ url_for('add_tenant') }}" class="btn btn-success">+ Add Tenant</a>
+</div>
+
+<form method="GET" class="input-group mb-3">
+    <input name="q" value="{{ q }}" class="form-control" placeholder="Search by name, room, or contact">
+    <button class="btn btn-outline-secondary">Search</button>
+</form>
+
+<div class="table-responsive">
+<table class="table table-striped bg-white shadow-sm align-middle">
+    <thead>
+        <tr><th>Name</th><th>Type</th><th>Room</th><th>Contact</th><th>Monthly bill</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for t in tenants %}
+        <tr>
+            <td>{{ t.name }}</td>
+            <td>{{ t.tenant_type.replace('Tenant', '') }}</td>
+            <td>{{ t.room_number }}</td>
+            <td>{{ t.contact_number }}</td>
+            <td>₱{{ '%.2f'|format(t.bill) }}</td>
+            <td>
+                {% if t.payment_status == 'Paid' %}<span class="badge bg-success">Paid</span>
+                {% else %}<span class="badge bg-warning text-dark">Unpaid</span>{% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+                {% if t.payment_status != 'Paid' %}
+                <form method="POST" action="{{ url_for('mark_paid', tenant_id=t.tenant_id) }}" class="d-inline">
+                    <button class="btn btn-sm btn-outline-success">Mark paid</button>
+                </form>
+                {% endif %}
+                <a href="{{ url_for('edit_tenant', tenant_id=t.tenant_id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form method="POST" action="{{ url_for('delete_tenant', tenant_id=t.tenant_id) }}" class="d-inline"
+                    onsubmit='return confirm({{ ("Delete " ~ t.name ~ " and their login?")|tojson }});'>                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No tenants found.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

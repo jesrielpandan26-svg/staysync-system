@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard &middot; StaySync{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-1">Dashboard</h2>
+    <p class="text-muted mb-0">Welcome back, {{ user.username }}. Here is your boarding house at a glance.</p>
+</div>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3">
+    <div class="col"><div class="card stat-card">
+        <div class="stat-icon indigo"><i class="bi bi-people-fill"></i></div>
+        <div><div class="stat-value">{{ stats.tenants }}</div><div class="stat-label">Tenants</div></div>
+    </div></div>
+    <div class="col"><div class="card stat-card">
+        <div class="stat-icon sky"><i class="bi bi-door-open-fill"></i></div>
+        <div><div class="stat-value">{{ stats.rooms }}</div><div class="stat-label">Rooms</div></div>
+    </div></div>
+    <div class="col"><div class="card stat-card">
+        <div class="stat-icon green"><i class="bi bi-check2-circle"></i></div>
+        <div><div class="stat-value">{{ stats.capacity - stats.tenants }}</div><div class="stat-label">Free beds</div></div>
+    </div></div>
+    <div class="col"><div class="card stat-card">
+        <div class="stat-icon red"><i class="bi bi-cash-coin"></i></div>
+        <div><div class="stat-value">{{ stats.unpaid }}</div><div class="stat-label">Unpaid</div></div>
+    </div></div>
+    <div class="col"><div class="card stat-card">
+        <div class="stat-icon amber"><i class="bi bi-tools"></i></div>
+        <div><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending requests</div></div>
+    </div></div>
+</div>
+{% endblock %}

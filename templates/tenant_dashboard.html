@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-3">My Account</h2>
+
+{% if tenant %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h5>Welcome, {{ tenant.name }}!</h5>
+        <table class="table table-borderless mb-0">
+            <tr><th style="width:40%">Room</th><td>{{ tenant.room_number }}</td></tr>
+            <tr><th>Tenant type</th><td>{{ tenant.tenant_type.replace('Tenant', '') }}</td></tr>
+            <tr><th>Move-in date</th><td>{{ tenant.move_in_date }}</td></tr>
+            <tr><th>Monthly bill</th><td>₱{{ '%.2f'|format(tenant.bill) }}</td></tr>
+            <tr><th>Payment status</th>
+                <td>{% if tenant.payment_status == 'Paid' %}<span class="badge bg-success">Paid</span>
+                    {% else %}<span class="badge bg-warning text-dark">Unpaid</span>{% endif %}</td></tr>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">Your account is not linked to a tenant record yet. Please contact the owner.</div>
+{% endif %}
+{% endblock %}

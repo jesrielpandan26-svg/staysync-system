@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-3">{{ 'Add Tenant' if mode == 'add' else 'Edit Tenant' }}</h2>
+
+{% if not rooms %}
+    <div class="alert alert-warning">You need at least one room first. <a href="{{ url_for('admin_rooms') }}">Add a room</a>.</div>
+{% endif %}
+
+<form method="POST" class="card shadow-sm card-body">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Full name</label>
+            <input name="name" class="form-control" value="{{ form.get('name', '') }}" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Contact number</label>
+            <input name="contact_number" class="form-control" value="{{ form.get('contact_number', '') }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Room</label>
+            <select name="room_number" class="form-select" required>
+                {% for r in rooms %}
+                <option value="{{ r.room_number }}" {{ 'selected' if form.get('room_number') == r.room_number }}>
+                    Room {{ r.room_number }} (₱{{ '%.2f'|format(r.monthly_rate) }}, cap. {{ r.capacity }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Move-in date</label>
+            <input name="move_in_date" type="date" class="form-control" value="{{ form.get('move_in_date', '') }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Tenant type</label>
+            {% if mode == 'add' %}
+            <select name="tenant_type" id="tenant_type" class="form-select" required>
+                {% for value, label in [('RegularTenant','Regular'),('StudentTenant','Student'),('BedspaceTenant','Bedspace')] %}
+                <option value="{{ value }}" {{ 'selected' if form.get('tenant_type') == value }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
+            <input class="form-control" value="{{ form.get('tenant_type', '').replace('Tenant', '') }}" disabled>
+            <input type="hidden" id="tenant_type" value="{{ form.get('tenant_type') }}">
+            {% endif %}
+        </div>
+
+        <!-- Fields that depend on the tenant type -->
+        <div class="col-md-4 type-field" data-type="RegularTenant">
+            <label class="form-label">Deposit (₱)</label>
+            <input name="deposit" type="number" min="0" step="0.01" class="form-control" value="{{ form.get('deposit', '') }}">
+        </div>
+        <div class="col-md-4 type-field" data-type="StudentTenant">
+            <label class="form-label">School</label>
+            <input name="school" class="form-control" value="{{ form.get('school', '') }}">
+        </div>
+        <div class="col-md-4 type-field" data-type="StudentTenant">
+            <label class="form-label">Discount (%)</label>
+            <input name="discount_percent" type="number" min="0" max="100" step="0.01" class="form-control" value="{{ form.get('discount_percent', '') }}">
+        </div>
+        <div class="col-md-4 type-field" data-type="BedspaceTenant">
+            <label class="form-label">Bed number</label>
+            <input name="bed_number" type="number" min="1" class="form-control" value="{{ form.get('bed_number', '') }}">
+        </div>
+
+        {% if mode == 'add' %}
+        <div class="col-12"><hr><h6>Tenant login (given to the tenant by you)</h6></div>
+        <div class="col-md-6">
+            <label class="form-label">Username</label>
+            <input name="username" class="form-control" value="{{ form.get('username', '') }}" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Temporary password (min. 6 characters)</label>
+            <input name="password" type="text" class="form-control" minlength="6" required>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="mt-4">
+        <button class="btn btn-primary">{{ 'Save Tenant' if mode == 'add' else 'Save Changes' }}</button>
+        <a href="{{ url_for('admin_tenants') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+<script>
+    // Show only the fields that belong to the selected tenant type
+    const typeInput = document.getElementById('tenant_type');
+    function updateFields() {
+        document.querySelectorAll('.type-field').forEach(el => {
+            const show = el.dataset.type === typeInput.value;
+            el.style.display = show ? '' : 'none';
+            el.querySelectorAll('input').forEach(i => i.disabled = !show);
+        });
+    }
+    typeInput.addEventListener('change', updateFields);
+    updateFields();
+</script>
+{% endblock %}

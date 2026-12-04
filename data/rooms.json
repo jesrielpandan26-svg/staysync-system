@@ -1,0 +1,17 @@
+[
+    {
+        "room_number": "101",
+        "capacity": 2,
+        "monthly_rate": 4000.0
+    },
+    {
+        "room_number": "102",
+        "capacity": 4,
+        "monthly_rate": 4000.0
+    },
+    {
+        "room_number": "103",
+        "capacity": 5,
+        "monthly_rate": 6000.0
+    }
+]

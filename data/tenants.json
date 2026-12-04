@@ -1,0 +1,13 @@
+[
+    {
+        "tenant_id": "t1",
+        "name": "trishia",
+        "contact_number": "09452419357",
+        "room_number": "101",
+        "move_in_date": "2026-11-22",
+        "payment_status": "Paid",
+        "tenant_type": "StudentTenant",
+        "school": "4000",
+        "discount_rate": 0.02
+    }
+]

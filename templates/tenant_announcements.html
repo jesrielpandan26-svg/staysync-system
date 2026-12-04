@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-3">Announcements</h2>
+
+{% for a in announcements %}
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <h5 class="card-title">{{ a.title }}</h5>
+        <p class="card-text">{{ a.message }}</p>
+        <small class="text-muted">Posted {{ a.date_posted }}</small>
+    </div>
+</div>
+{% else %}
+<p class="text-muted">No announcements right now.</p>
+{% endfor %}
+{% endblock %}

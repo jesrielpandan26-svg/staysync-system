@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-3">Rooms</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Add a room</h5>
+        <form method="POST" class="row g-2">
+            <div class="col-md-3"><input name="room_number" class="form-control" placeholder="Room number (e.g. 101)" required></div>
+            <div class="col-md-3"><input name="capacity" type="number" min="1" class="form-control" placeholder="Capacity" required></div>
+            <div class="col-md-3"><input name="monthly_rate" type="number" min="0" step="0.01" class="form-control" placeholder="Monthly rate" required></div>
+            <div class="col-md-3"><button class="btn btn-success w-100">Add Room</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped bg-white shadow-sm align-middle">
+    <thead><tr><th>Room</th><th>Occupancy</th><th>Monthly rate</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rooms %}
+        <tr>
+            <td>{{ r.room_number }}</td>
+            <td>
+                {{ r.occupancy }} / {{ r.capacity }}
+                {% if r.occupancy >= r.capacity %}<span class="badge bg-danger">Full</span>
+                {% else %}<span class="badge bg-success">Available</span>{% endif %}
+            </td>
+            <td>₱{{ '%.2f'|format(r.monthly_rate) }}</td>
+            <td class="text-end">
+                <form method="POST" action="{{ url_for('delete_room', number=r.room_number) }}"
+                                            onsubmit='return confirm({{ ("Delete room " ~ r.room_number ~ "?")|tojson }});'>
+                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No rooms yet. Add your first room above.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}
