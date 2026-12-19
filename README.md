@@ -2,6 +2,19 @@
 
 StaySync is a web app for a boarding house owner and their tenants, built with Python (Flask) using Object-Oriented Programming. The owner manages rooms, tenants, rent payments, maintenance requests and announcements. Each tenant logs in to see their own room, bill and requests.
 
+**[Try the live demo](https://staysync-demo.onrender.com)** (no install; demo accounts are on the sign-in page)
+
+![StaySync owner dashboard](docs/screenshots/admin-dashboard.png)
+
+## Screenshots
+
+| Room map | Tenant account |
+|---|---|
+| ![Room map with one bed icon per space](docs/screenshots/room-map.png) | ![Tenant view with room, rent status and request tracker](docs/screenshots/tenant-dashboard.png) |
+| Every room as a tile, with a bed icon for each space | What a tenant sees: their room, this month's rent, request progress and rent history |
+
+<p align="center"><img src="docs/screenshots/login.png" alt="Sign-in page with demo accounts" width="60%"><br><sub>Sign-in page: one login for owners and tenants; the live demo lists test accounts</sub></p>
+
 ## Features
 
 **Owner (admin)**
