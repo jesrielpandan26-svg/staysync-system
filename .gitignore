@@ -1,6 +1,11 @@
 venv/
 __pycache__/
 *.pyc
-staysync/
+*.tmp
+*.damaged
 
+# login accounts are created by seed_demo.py / make_users.py, not committed
 data/users.json
+
+# tenants' uploaded photos are personal data: never commit them
+static/uploads/

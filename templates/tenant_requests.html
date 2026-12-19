@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% from '_details.html' import details_button, item %}
+{% from '_tracker.html' import tracker %}
 
 {% block content %}
 <h2 class="mb-3">Maintenance Requests</h2>
@@ -24,23 +26,37 @@
 </div>
 
 <div class="table-responsive">
-<table class="table table-striped bg-white shadow-sm align-middle">
-    <thead><tr><th>Date</th><th>Category</th><th>Problem</th><th>Status</th><th>Owner's note</th></tr></thead>
+<table class="table data-table align-middle">
+    <thead><tr><th>Request</th><th class="d-none d-md-table-cell">Reported</th><th>Status</th><th class="text-end"></th></tr></thead>
     <tbody>
     {% for r in requests %}
-        <tr>
-            <td class="text-nowrap">{{ r.date_reported }}</td>
-            <td>{{ r.category }}</td>
-            <td>{{ r.description }}</td>
+        <tr class="main-row">
+            <td>
+                <span class="fw-semibold">{{ r.category }}</span>
+                {% if r.is_new %}<span class="badge bg-primary ms-1">Updated</span>{% endif %}
+                <div class="small text-muted text-clamp-1">{{ r.description }}</div>
+            </td>
+            <td class="d-none d-md-table-cell text-nowrap">{{ r.date_reported }}</td>
             <td>
                 {% if r.status == 'Resolved' %}<span class="badge bg-success">Resolved</span>
                 {% elif r.status == 'In Progress' %}<span class="badge bg-primary">In Progress</span>
                 {% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
             </td>
-            <td>{{ r.admin_note or '-' }}</td>
+            <td class="text-end">{{ details_button() }}</td>
+        </tr>
+        <tr class="detail-row" hidden>
+            <td colspan="4">
+                {{ tracker(r.status) }}
+                <div class="detail-grid mt-3">
+                    {% call item('Reported') %}{{ r.date_reported }}{% endcall %}
+                    {% call item('Category') %}{{ r.category }}{% endcall %}
+                </div>
+                <div class="detail-item mt-2"><div class="detail-label">Problem</div><div class="detail-value">{{ r.description }}</div></div>
+                <div class="detail-item mt-2"><div class="detail-label">Owner's note</div><div class="detail-value">{{ r.admin_note or 'No note yet.' }}</div></div>
+            </td>
         </tr>
     {% else %}
-        <tr><td colspan="5" class="text-center text-muted">You have not sent any requests.</td></tr>
+        <tr><td colspan="4" class="text-center text-muted">You have not sent any requests.</td></tr>
     {% endfor %}
     </tbody>
 </table>

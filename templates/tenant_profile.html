@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% from '_avatar.html' import avatar %}
+
+{% block content %}
+{% if first_time %}
+<h2 class="mb-1">Set up your profile</h2>
+<p class="text-muted mb-3">Welcome to StaySync, {{ tenant.name }}! Please add your photo and details so the owner can recognise you.
+    You can use the other pages after this.</p>
+{% else %}
+<h2 class="mb-3">My Profile</h2>
+{% endif %}
+
+<form method="POST" enctype="multipart/form-data" class="card shadow-sm card-body">
+    <div class="row g-4">
+        <div class="col-md-4 text-center">
+            <div class="d-flex justify-content-center mb-3">{{ avatar(photo, tenant.name, 'profile-photo-lg') }}</div>
+            <label class="form-label">Profile photo {% if not photo %}<span class="text-danger">*</span>{% endif %}</label>
+            <input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp" {{ 'required' if not photo }}>
+            <div class="form-text">A clear photo of your face. JPG, PNG or WEBP, max 2 MB.
+                {% if photo %}Leave empty to keep your current photo.{% endif %}</div>
+        </div>
+        <div class="col-md-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <input class="form-control" value="{{ tenant.name }}" disabled>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Room</label>
+                    <input class="form-control" value="{{ tenant.room_number }}" disabled>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Home address <span class="text-danger">*</span></label>
+                    <input name="home_address" class="form-control" value="{{ form.get('home_address', '') }}"
+                           placeholder="House no., street, barangay, city/province" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Emergency contact name <span class="text-danger">*</span></label>
+                    <input name="emergency_name" class="form-control" value="{{ form.get('emergency_name', '') }}"
+                           placeholder="e.g. Rosa Santos (mother)" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Emergency contact number <span class="text-danger">*</span></label>
+                    <input name="emergency_number" class="form-control" value="{{ form.get('emergency_number', '') }}"
+                           placeholder="e.g. 09171234567" required>
+                </div>
+                <div class="col-12 form-text">Your name and room can only be changed by the owner.</div>
+            </div>
+        </div>
+    </div>
+    <div class="mt-4 text-end">
+        <button class="btn btn-success">{{ 'Save and continue' if first_time else 'Save changes' }}</button>
+    </div>
+</form>
+{% endblock %}

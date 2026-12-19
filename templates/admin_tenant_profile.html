@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from '_avatar.html' import avatar %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Tenant Profile</h2>
+    <a href="{{ url_for('admin_archive') if tenant.archived_on else url_for('admin_tenants') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="card shadow-sm card-body">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-4 d-flex flex-column align-items-center">
+            {{ avatar(photo, tenant.name, 'profile-photo-lg') }}
+            <h4 class="mt-3 mb-0 text-center">{{ tenant.name }}</h4>
+            <div class="text-muted small">{{ tenant.tenant_id }}</div>
+            {% if tenant.archived_on %}<span class="badge bg-secondary mt-2">Archived {{ tenant.archived_on }}</span>{% endif %}
+        </div>
+        <div class="col-md-8">
+            <table class="table table-borderless mb-0">
+                <tr><th style="width:40%">Room</th><td>{{ tenant.room_number }}{% if tenant.bed_number %}, bed {{ tenant.bed_number }}{% endif %}</td></tr>
+                <tr><th>Tenant type</th><td>{{ tenant.tenant_type.replace('Tenant', '') }}</td></tr>
+                <tr><th>Contact number</th><td>{{ tenant.contact_number }}</td></tr>
+                <tr><th>Move-in date</th><td>{{ tenant.move_in_date }}</td></tr>
+                {% if tenant.bill is defined %}<tr><th>Monthly bill</th><td>₱{{ '%.2f'|format(tenant.bill) }}</td></tr>{% endif %}
+                {% if profile %}
+                <tr><th>Home address</th><td>{{ profile.home_address }}</td></tr>
+                <tr><th>Emergency contact</th><td>{{ profile.emergency_name }}<br>
+                    <span class="text-muted">{{ profile.emergency_number }}</span></td></tr>
+                <tr><th>Profile updated</th><td>{{ profile.updated_on }}</td></tr>
+                {% else %}
+                <tr><td colspan="2"><div class="alert alert-warning mb-0">
+                    This tenant has not set up their profile yet. They will be asked to on their next login.</div></td></tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card card-body mt-3">
+    <h5 class="card-title mb-1">Rent history</h5>
+    <ul class="mini-list">
+    {% for p in payments %}
+        <li><span><strong>{{ p.month|month_name }}</strong><span class="d-block small text-muted">Marked paid on {{ p.paid_on }}</span></span>
+            <span class="fw-semibold align-self-center">₱{{ '{:,.2f}'.format(p.amount) }}</span></li>
+    {% else %}
+        <li class="text-muted">No payments recorded yet. Use Mark paid on the Tenants page or the dashboard.</li>
+    {% endfor %}
+    </ul>
+</div>
+{% endblock %}

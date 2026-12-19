@@ -1,0 +1,13 @@
+{# Request progress tracker: Pending -> In Progress -> Resolved. #}
+{% macro tracker(status) %}
+{% set steps = ['Pending', 'In Progress', 'Resolved'] %}
+{% set current = steps.index(status) if status in steps else 0 %}
+<ol class="tracker" aria-label="Request progress: {{ status }}">
+    {% for step in steps %}
+    <li class="{{ 'done' if loop.index0 < current else ('now' if loop.index0 == current else '') }}">
+        <span class="dot">{% if loop.index0 < current or status == 'Resolved' %}<i class="bi bi-check"></i>{% endif %}</span>
+        <span class="txt">{{ step }}</span>
+    </li>
+    {% endfor %}
+</ol>
+{% endmacro %}

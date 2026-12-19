@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from '_avatar.html' import avatar %}
 
 {% block title %}Dashboard &middot; StaySync{% endblock %}
 
@@ -8,6 +9,7 @@
     <p class="text-muted mb-0">Welcome back, {{ user.username }}. Here is your boarding house at a glance.</p>
 </div>
 
+<!-- Number cards -->
 <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3">
     <div class="col"><div class="card stat-card">
         <div class="stat-icon indigo"><i class="bi bi-people-fill"></i></div>
@@ -29,5 +31,142 @@
         <div class="stat-icon amber"><i class="bi bi-tools"></i></div>
         <div><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending requests</div></div>
     </div></div>
+</div>
+
+{% if stats.no_profile %}
+<div class="alert alert-info d-flex align-items-center gap-2 mt-3 mb-0">
+    <i class="bi bi-person-exclamation"></i>
+    <span>{{ stats.no_profile }} tenant{{ 's have' if stats.no_profile != 1 else ' has' }} not set up their profile yet.
+        They will be asked to on their next login.</span>
+    <a href="{{ url_for('admin_tenants') }}" class="ms-auto small">View tenants</a>
+</div>
+{% endif %}
+
+<!-- Rent summary + occupancy -->
+<div class="row g-3 mt-1">
+    <div class="col-lg-7">
+        <div class="card h-100"><div class="card-body">
+            <h5 class="card-title mb-3"><i class="bi bi-cash-stack me-2 text-muted"></i>Rent summary</h5>
+            <div class="row text-center g-2 mb-3">
+                <div class="col-4">
+                    <div class="dash-label">Expected</div>
+                    <div class="dash-money">₱{{ '{:,.2f}'.format(rent.expected) }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="dash-label">Collected</div>
+                    <div class="dash-money text-success">₱{{ '{:,.2f}'.format(rent.collected) }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="dash-label">Still unpaid</div>
+                    <div class="dash-money text-danger">₱{{ '{:,.2f}'.format(rent.outstanding) }}</div>
+                </div>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Rent collected"
+                 aria-valuenow="{{ rent.percent }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar bg-success" style="width: {{ rent.percent }}%"></div>
+            </div>
+            <div class="small text-muted mt-2">{{ rent.percent }}% of this month's rent collected</div>
+        </div></div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100"><div class="card-body">
+            <h5 class="card-title mb-3"><i class="bi bi-building me-2 text-muted"></i>Occupancy</h5>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="dash-big">{{ occupancy.occupied }}</span>
+                <span class="text-muted">of {{ occupancy.capacity }} beds taken</span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Occupancy"
+                 aria-valuenow="{{ occupancy.percent }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" style="width: {{ occupancy.percent }}%"></div>
+            </div>
+            <div class="small text-muted mt-2">{{ occupancy.percent }}% occupied</div>
+            <div class="d-flex gap-2 flex-wrap mt-3">
+                <span class="badge bg-danger">{{ occupancy.full }} full</span>
+                <span class="badge bg-success">{{ occupancy.with_space }} with space</span>
+                <span class="badge bg-primary">{{ occupancy.empty }} empty</span>
+            </div>
+        </div></div>
+    </div>
+</div>
+
+<!-- Unpaid tenants + pending requests -->
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="card-title mb-0"><i class="bi bi-exclamation-circle me-2 text-muted"></i>Unpaid tenants</h5>
+                <a href="{{ url_for('admin_tenants') }}" class="small">View all</a>
+            </div>
+            {% for u in unpaid_rows %}
+            <div class="dash-row">
+                <div class="d-flex align-items-center gap-2">
+                    {{ avatar(u.photo_url, u.name) }}
+                    <div>
+                    <strong>{{ u.name }}</strong>
+                    <div class="small text-muted">Room {{ u.room_number }} &middot; ₱{{ '{:,.2f}'.format(u.bill) }}</div>
+                    </div>
+                </div>
+                <form method="POST" action="{{ url_for('mark_paid', tenant_id=u.tenant_id) }}">
+                    <input type="hidden" name="next" value="dashboard">
+                    <button class="btn btn-sm btn-outline-success">Mark paid</button>
+                </form>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0 py-3 text-center">Everyone has paid. Nothing is due.</p>
+            {% endfor %}
+            {% if unpaid_total > unpaid_rows|length %}
+            <div class="small text-muted mt-2">and {{ unpaid_total - unpaid_rows|length }} more unpaid</div>
+            {% endif %}
+        </div></div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="card-title mb-0"><i class="bi bi-tools me-2 text-muted"></i>Pending requests</h5>
+                <a href="{{ url_for('admin_requests') }}" class="small">View all</a>
+            </div>
+            {% for r in pending_rows %}
+            <div class="dash-row">
+                <div>
+                    <strong>{{ r.category }}</strong> <span class="text-muted">&middot; {{ r.tenant_name }}, Room {{ r.room_number }}</span>
+                    <div class="small text-muted">{{ r.description }}</div>
+                </div>
+                <span class="small text-muted text-nowrap">{{ r.date_reported }}</span>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0 py-3 text-center">No pending requests.</p>
+            {% endfor %}
+        </div></div>
+    </div>
+</div>
+
+<!-- Quick actions -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mt-1 mb-2">
+    <div class="col">
+        <a class="action-tile" href="{{ url_for('add_tenant') }}">
+            <i class="bi bi-person-plus"></i>
+            <div><strong>Add tenant</strong><span>Register a tenant and their login</span></div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="action-tile" href="{{ url_for('admin_rooms') }}">
+            <i class="bi bi-door-open"></i>
+            <div><strong>Add room</strong><span>Set capacity and monthly rate</span></div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="action-tile" href="{{ url_for('admin_announcements') }}">
+            <i class="bi bi-megaphone"></i>
+            <div><strong>Post announcement</strong><span>Tell all tenants something</span></div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="action-tile" href="{{ url_for('admin_archive') }}">
+            <i class="bi bi-archive"></i>
+            <div><strong>Archive</strong><span>{{ stats.archived }} item{{ 's' if stats.archived != 1 }} &middot; auto-deleted after 30 days</span></div>
+        </a>
+    </div>
 </div>
 {% endblock %}

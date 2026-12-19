@@ -1,0 +1,164 @@
+{% extends 'base.html' %} {% from '_details.html' import details_button, item %}
+{% block content %}
+<h2 class="mb-1"><i class="bi bi-archive"></i> Archive</h2>
+<p class="text-muted mb-4">
+  Deleted tenants and resolved requests stay here for {{ days }} days, then they
+  are deleted automatically. You can restore them before that.
+</p>
+
+{% macro auto_delete(days_left) %} {% if days_left == 0 %}<span
+  class="badge bg-danger"
+  >Deleted today</span
+>
+{% else %}<span class="badge bg-secondary"
+  >Deleted in {{ days_left }} day{{ 's' if days_left != 1 }}</span
+>{% endif %} {% endmacro %}
+
+<h5 class="mb-2">Tenants</h5>
+<div class="table-responsive mb-4">
+  <table class="table data-table align-middle">
+    <thead>
+      <tr>
+        <th>Tenant</th>
+        <th class="d-none d-md-table-cell">Archived on</th>
+        <th>Auto-delete</th>
+        <th class="text-end"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tenants %}
+      <tr class="main-row">
+        <td>
+          <a
+            href="{{ url_for('admin_tenant_profile', tenant_id=t.tenant_id) }}"
+            class="fw-semibold"
+            >{{ t.name }}</a
+          >
+          <div class="small text-muted">
+            {{ t.tenant_type.replace('Tenant', '') }} &middot; Room {{
+            t.room_number }}
+          </div>
+        </td>
+        <td class="d-none d-md-table-cell text-nowrap">{{ t.archived_on }}</td>
+        <td>{{ auto_delete(t.days_left) }}</td>
+        <td class="text-end">{{ details_button() }}</td>
+      </tr>
+      <tr class="detail-row" hidden>
+        <td colspan="4">
+          <div class="detail-grid">
+            {% call item('Tenant ID') %}{{ t.tenant_id }}{% endcall %} {% call
+            item('Type') %}{{ t.tenant_type.replace('Tenant', '') }}{% endcall
+            %} {% call item('Room') %}{{ t.room_number }}{% endcall %} {% call
+            item('Contact') %}{{ t.contact_number }}{% endcall %} {% call
+            item('Archived on') %}{{ t.archived_on }}{% endcall %}
+          </div>
+          <div class="detail-actions">
+            <form
+              method="POST"
+              action="{{ url_for('restore_tenant', tenant_id=t.tenant_id) }}"
+            >
+              <button class="btn btn-sm btn-outline-success">
+                <i class="bi bi-arrow-counterclockwise"></i> Restore
+              </button>
+            </form>
+            <a
+              href="{{ url_for('admin_tenant_profile', tenant_id=t.tenant_id) }}"
+              class="btn btn-sm btn-outline-secondary"
+              ><i class="bi bi-person"></i> Profile</a
+            >
+        <form
+            method="POST"
+            action="{{ url_for('delete_tenant_forever', tenant_id=t.tenant_id) }}"
+            onsubmit='return confirm({{ ("Delete " ~ t.name ~ " and their login for good? This cannot be undone.")|tojson }});'
+            >
+            <button class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i> Delete forever
+            </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="4" class="text-center text-muted">No archived tenants.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h5 class="mb-2">Resolved requests</h5>
+<div class="table-responsive">
+  <table class="table data-table align-middle">
+    <thead>
+      <tr>
+        <th>Request</th>
+        <th class="d-none d-md-table-cell">Archived on</th>
+        <th>Auto-delete</th>
+        <th class="text-end"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in requests %}
+      <tr class="main-row">
+        <td>
+          <span class="fw-semibold">{{ r.category }}</span>
+          <span class="text-muted">&middot; {{ r.tenant_name }}</span>
+          <div class="small text-muted text-clamp-1">{{ r.description }}</div>
+        </td>
+        <td class="d-none d-md-table-cell text-nowrap">{{ r.archived_on }}</td>
+        <td>{{ auto_delete(r.days_left) }}</td>
+        <td class="text-end">{{ details_button() }}</td>
+      </tr>
+      <tr class="detail-row" hidden>
+        <td colspan="4">
+          <div class="detail-grid">
+            {% call item('Reported') %}{{ r.date_reported }}{% endcall %} {%
+            call item('Tenant') %}{{ r.tenant_name }}{% endcall %} {% call
+            item('Category') %}{{ r.category }}{% endcall %} {% call
+            item('Archived on') %}{{ r.archived_on }}{% endcall %}
+          </div>
+          <div class="detail-item mt-2">
+            <div class="detail-label">Problem</div>
+            <div class="detail-value">{{ r.description }}</div>
+          </div>
+          <div class="detail-item mt-2">
+            <div class="detail-label">Owner's note</div>
+            <div class="detail-value">{{ r.admin_note or '-' }}</div>
+          </div>
+          <div class="detail-actions">
+            <form
+              method="POST"
+              action="{{ url_for('reopen_request', request_id=r.request_id) }}"
+            >
+              <button class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-arrow-counterclockwise"></i> Reopen
+              </button>
+            </form>
+            <form
+              method="POST"
+              action="{{ url_for('delete_request_forever', request_id=r.request_id) }}"
+              onsubmit="
+                return confirm(
+                  'Delete this request for good? This cannot be undone.',
+                );
+              "
+            >
+              <button class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i> Delete forever
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="4" class="text-center text-muted">
+          No resolved requests in the archive.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

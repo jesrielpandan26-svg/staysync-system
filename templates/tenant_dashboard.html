@@ -1,24 +1,96 @@
 {% extends 'base.html' %}
+{% from '_avatar.html' import avatar %}
+{% from '_tracker.html' import tracker %}
 
 {% block content %}
-<h2 class="mb-3">My Account</h2>
-
 {% if tenant %}
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h5>Welcome, {{ tenant.name }}!</h5>
-        <table class="table table-borderless mb-0">
-            <tr><th style="width:40%">Room</th><td>{{ tenant.room_number }}</td></tr>
-            <tr><th>Tenant type</th><td>{{ tenant.tenant_type.replace('Tenant', '') }}</td></tr>
-            <tr><th>Move-in date</th><td>{{ tenant.move_in_date }}</td></tr>
-            <tr><th>Monthly bill</th><td>₱{{ '%.2f'|format(tenant.bill) }}</td></tr>
-            <tr><th>Payment status</th>
-                <td>{% if tenant.payment_status == 'Paid' %}<span class="badge bg-success">Paid</span>
-                    {% else %}<span class="badge bg-warning text-dark">Unpaid</span>{% endif %}</td></tr>
-        </table>
+<div class="d-flex align-items-center gap-3 mb-4">
+    {{ avatar(tenant.photo_url, tenant.name) }}
+    <div>
+        <h2 class="mb-0">Hi, {{ tenant.name.split(' ')[0] }}</h2>
+        <div class="text-muted">Here is your room and this month's rent.</div>
+    </div>
+    <a href="{{ url_for('tenant_profile') }}" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-pencil"></i><span class="label-sm-hide"> Edit my profile</span></a>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="key-tag">
+            <div class="lbl">Your room</div>
+            <div class="room">{{ tenant.room_number }}</div>
+            <div class="meta">
+                <i class="bi bi-door-open"></i> {{ tenant.tenant_type.replace('Tenant', '') }} tenant
+                {% if tenant.bed_number %}&nbsp; <i class="bi bi-moon-stars"></i> Bed {{ tenant.bed_number }}{% endif %}
+            </div>
+            <div class="meta mt-1"><i class="bi bi-calendar-check"></i> Moved in {{ tenant.move_in_date }}</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bill-card {{ 'paid' if tenant.payment_status == 'Paid' else 'unpaid' }}">
+            <div class="text-muted">Monthly rent</div>
+            <div class="bill-amount my-1">₱{{ '{:,.2f}'.format(tenant.bill) }}</div>
+            {% if tenant.payment_status == 'Paid' %}
+                <div><span class="badge bg-success"><i class="bi bi-check2"></i> Paid</span></div>
+                <p class="text-muted small mt-auto mb-0 pt-3">Thank you, you're all set for this month.</p>
+            {% else %}
+                <div><span class="badge bg-warning"><i class="bi bi-clock"></i> Not paid yet</span></div>
+                <p class="text-muted small mt-auto mb-0 pt-3">Pay the owner, who will mark it as paid here.</p>
+            {% endif %}
+            {% if tenant.tenant_type == 'StudentTenant' and tenant.discount_rate %}
+                <p class="small mb-0 mt-1 discount-note">Includes your {{ (tenant.discount_rate * 100)|round|int }}% student discount.</p>
+            {% endif %}
+        </div>
     </div>
 </div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="card card-body h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h5 class="card-title mb-0">My open requests</h5>
+                <a href="{{ url_for('tenant_requests') }}" class="small">Report a problem</a>
+            </div>
+            <ul class="mini-list">
+            {% for r in open_requests[:3] %}
+                <li class="d-block">
+                    <strong>{{ r.category }}</strong><span class="d-block small text-muted text-clamp-1 mb-2">{{ r.description }}</span>
+                    {{ tracker(r.status) }}
+                </li>
+            {% else %}
+                <li class="text-muted">Nothing open. If something breaks, report it and the owner will see it.</li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card card-body h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h5 class="card-title mb-0">Latest from the owner</h5>
+                <a href="{{ url_for('tenant_announcements') }}" class="small">All announcements</a>
+            </div>
+            <ul class="mini-list">
+            {% for a in latest_news %}
+                <li><span><strong>{{ a.title }}</strong><span class="d-block small text-muted text-clamp-1">{{ a.message }}</span></span>
+                    <span class="small text-muted text-nowrap">{{ a.date_posted|month_abbr }} {{ a.date_posted[8:10]|int }}</span></li>
+            {% else %}
+                <li class="text-muted">No announcements yet.</li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+<div class="card card-body mt-3">
+    <h5 class="card-title mb-1">Rent history</h5>
+    <ul class="mini-list">
+    {% for p in payments %}
+        <li><span><strong>{{ p.month|month_name }}</strong><span class="d-block small text-muted">Paid on {{ p.paid_on }}</span></span>
+            <span class="fw-semibold align-self-center">₱{{ '{:,.2f}'.format(p.amount) }}</span></li>
+    {% else %}
+        <li class="text-muted">No payments recorded yet. When the owner marks your rent as paid, it shows up here.</li>
+    {% endfor %}
+    </ul>
+</div>
 {% else %}
-<div class="alert alert-warning">Your account is not linked to a tenant record yet. Please contact the owner.</div>
+<div class="alert alert-warning">Your account is not linked to a room yet. Please ask the owner to check your tenant record.</div>
 {% endif %}
 {% endblock %}

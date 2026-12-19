@@ -4,18 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}StaySync{% endblock %}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/inter/inter.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lexend/lexend.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        // Dark mode: apply the saved choice before the page draws, so it never flashes white
+        try { if (localStorage.getItem('staysync-theme') === 'dark') document.documentElement.setAttribute('data-bs-theme', 'dark'); } catch (e) {}
+    </script>
 </head>
 <body>
 {% macro side_link(endpoints, target, icon, label) %}
+    {% set count = badges.get(target, 0) if badges else 0 %}
     <a class="side-link {{ 'active' if request.endpoint in endpoints }}" href="{{ url_for(target) }}">
         <i class="bi {{ icon }}"></i><span>{{ label }}</span>
+        {% if count %}<span class="nav-badge" aria-label="{{ count }} new">{{ count if count < 100 else '99+' }}</span>{% endif %}
     </a>
 {% endmacro %}
 
@@ -27,16 +32,17 @@
             <span class="brand-text">Stay<span>Sync</span></span>
         </a>
 
-        <div class="sidebar-label">Menu</div>
         <nav class="sidebar-nav">
             {% if session.user.role == 'admin' %}
                 {{ side_link(['admin_dashboard'], 'admin_dashboard', 'bi-speedometer2', 'Dashboard') }}
                 {{ side_link(['admin_rooms'], 'admin_rooms', 'bi-door-open', 'Rooms') }}
-                {{ side_link(['admin_tenants', 'add_tenant', 'edit_tenant'], 'admin_tenants', 'bi-people', 'Tenants') }}
+                {{ side_link(['admin_tenants', 'add_tenant', 'edit_tenant', 'admin_tenant_profile'], 'admin_tenants', 'bi-people', 'Tenants') }}
                 {{ side_link(['admin_requests'], 'admin_requests', 'bi-tools', 'Requests') }}
                 {{ side_link(['admin_announcements'], 'admin_announcements', 'bi-megaphone', 'Announcements') }}
+                {{ side_link(['admin_archive'], 'admin_archive', 'bi-archive', 'Archive') }}
             {% else %}
                 {{ side_link(['tenant_dashboard'], 'tenant_dashboard', 'bi-person-badge', 'My Account') }}
+                {{ side_link(['tenant_profile'], 'tenant_profile', 'bi-person-circle', 'My Profile') }}
                 {{ side_link(['tenant_requests'], 'tenant_requests', 'bi-tools', 'Maintenance') }}
                 {{ side_link(['tenant_announcements'], 'tenant_announcements', 'bi-megaphone', 'Announcements') }}
             {% endif %}
@@ -44,12 +50,15 @@
 
         <div class="sidebar-footer">
             <div class="user-card">
-                <div class="avatar">{{ session.user.username[0]|upper }}</div>
+                <div class="avatar">{% if my_photo %}<img src="{{ my_photo }}" alt="">{% else %}{{ session.user.username[0]|upper }}{% endif %}</div>
                 <div>
                     <div class="name">{{ session.user.username }}</div>
                     <div class="role">{{ session.user.role }}</div>
                 </div>
             </div>
+            <button type="button" class="side-link theme-toggle" data-theme-toggle>
+                <i class="bi bi-moon-stars"></i><span>Dark mode</span>
+            </button>
             <a class="side-link logout" href="{{ url_for('logout') }}">
                 <i class="bi bi-box-arrow-right"></i><span>Logout</span>
             </a>
@@ -63,25 +72,40 @@
                 <i class="bi bi-list fs-5"></i>
             </button>
             <span class="brand"><span class="brand-mark"><img src="{{ url_for('static', filename='logo-icon.png') }}" alt="StaySync logo"></span>StaySync</span>
+            {% set total = (badges.values()|sum) if badges else 0 %}
+            {% if total %}<span class="nav-badge ms-auto" aria-label="{{ total }} new">{{ total }}</span>{% endif %}
         </header>
 
         <main class="content">
             <div class="content-inner">
+{% elif request.endpoint == 'login' %}
+<main>
 {% else %}
 <main>
     <div class="container mt-4">
 {% endif %}
 
+                {% if request.endpoint != 'login' %}{# the login page shows its own messages #}
+                {# Messages pop up as toasts in the corner. Success/info close by themselves;
+                   errors stay until the user closes them. #}
+                <div class="toast-container position-fixed top-0 end-0 p-3">
                 {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
+                    {% for category, message in messages %}
+                    {% set icon = {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill',
+                                   'warning': 'bi-exclamation-triangle-fill'}.get(category, 'bi-info-circle-fill') %}
+                    <div class="toast app-toast toast-{{ category }}" role="{{ 'alert' if category == 'danger' else 'status' }}"
+                         aria-live="{{ 'assertive' if category == 'danger' else 'polite' }}" aria-atomic="true"
+                         data-bs-autohide="{{ 'false' if category in ('danger', 'warning') else 'true' }}" data-bs-delay="5000">
+                        <div class="d-flex align-items-start gap-2 p-3">
+                            <i class="bi {{ icon }}"></i>
+                            <div class="flex-grow-1">{{ message }}</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                    {% endfor %}
                 {% endwith %}
+                </div>
+                {% endif %}
 
                 {% block content %}{% endblock %}
 
@@ -91,13 +115,15 @@
         <footer class="app-footer">StaySync &middot; Boarding House Management System</footer>
     </div>
 </div>
+{% elif request.endpoint == 'login' %}
+</main>
 {% else %}
     </div>
 </main>
 <footer class="app-footer">StaySync &middot; Boarding House Management System</footer>
 {% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ url_for('static', filename='main.js') }}"></script>
 </body>
 </html>

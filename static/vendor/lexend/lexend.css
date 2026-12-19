@@ -1,0 +1,4 @@
+/* Lexend font (headings), served locally so the app works offline. SIL Open Font License. */
+@font-face { font-family: "Lexend"; font-weight: 500; font-style: normal; font-display: swap; src: url("lexend-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lexend"; font-weight: 600; font-style: normal; font-display: swap; src: url("lexend-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lexend"; font-weight: 700; font-style: normal; font-display: swap; src: url("lexend-latin-700-normal.woff2") format("woff2"); }

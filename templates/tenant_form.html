@@ -19,7 +19,7 @@
         </div>
         <div class="col-md-4">
             <label class="form-label">Room</label>
-            <select name="room_number" class="form-select" required>
+            <select name="room_number" id="room_number" class="form-select" required>
                 {% for r in rooms %}
                 <option value="{{ r.room_number }}" {{ 'selected' if form.get('room_number') == r.room_number }}>
                     Room {{ r.room_number }} (₱{{ '%.2f'|format(r.monthly_rate) }}, cap. {{ r.capacity }})
@@ -63,6 +63,18 @@
             <input name="bed_number" type="number" min="1" class="form-control" value="{{ form.get('bed_number', '') }}">
         </div>
 
+        <!-- Live bill preview: asks the server, which builds a Tenant of this type -->
+        <div class="col-12">
+            <div class="bill-preview" id="billPreview" aria-live="polite">
+                <i class="bi bi-calculator"></i>
+                <div>
+                    <div class="small text-muted">Monthly bill for this tenant</div>
+                    <div class="amount" id="billAmount">-</div>
+                    <div class="small text-muted" id="billNote">Choose a room and tenant type.</div>
+                </div>
+            </div>
+        </div>
+
         {% if mode == 'add' %}
         <div class="col-12"><hr><h6>Tenant login (given to the tenant by you)</h6></div>
         <div class="col-md-6">
@@ -94,5 +106,41 @@
     }
     typeInput.addEventListener('change', updateFields);
     updateFields();
+
+    // Live bill preview: every change asks the server for the bill.
+    // The server builds a RegularTenant / StudentTenant / BedspaceTenant object and calls
+    // compute_monthly_bill(), so the amount always comes from the real Python classes.
+    const NOTES = {
+        RegularTenant: 'Regular: pays the full room rate.',
+        StudentTenant: 'Student: room rate minus the discount.',
+        BedspaceTenant: 'Bedspace: one quarter of the room rate.'
+    };
+    const roomInput = document.getElementById('room_number');
+    const discountInput = document.querySelector('[name="discount_percent"]');
+    function updateBill() {
+        if (!roomInput || !roomInput.value) return;
+        const params = new URLSearchParams({
+            room: roomInput.value,
+            type: typeInput.value,
+            discount: discountInput && !discountInput.disabled ? discountInput.value : ''
+        });
+        fetch('{{ url_for("bill_preview") }}?' + params)
+            .then(r => r.json())
+            .then(data => {
+                const amount = document.getElementById('billAmount');
+                const note = document.getElementById('billNote');
+                if (data.ok) {
+                    amount.textContent = '₱' + data.bill.toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    note.textContent = NOTES[data.type] + ' Room rate ₱' + data.rate.toLocaleString('en-PH') + '.';
+                } else {
+                    amount.textContent = '-';
+                    note.textContent = data.message;
+                }
+            })
+            .catch(() => {});   // preview only; saving still works without it
+    }
+    [roomInput, typeInput, discountInput].forEach(el => el && el.addEventListener('input', updateBill));
+    [roomInput, typeInput].forEach(el => el && el.addEventListener('change', updateBill));
+    updateBill();
 </script>
 {% endblock %}

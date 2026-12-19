@@ -1,34 +1,72 @@
 {% extends 'base.html' %}
 
-{% block title %}Sign in &middot; StaySync{% endblock %}
+{% block title %}Sign in to StaySync{% endblock %}
 
 {% block content %}
-<div class="auth-wrap">
-    <div class="card auth-card">
-        <div class="auth-logo"><img src="{{ url_for('static', filename='logo-icon.png') }}" alt="StaySync" style="width:110px;height:auto;max-width:40%;"></div>
-        <h3 class="text-center mb-1">Welcome back</h3>
-        <p class="text-center text-muted mb-4">Sign in to manage your boarding house</p>
+<div class="login-page">
+<div class="login-shell">
+    <section class="login-brand">
+        <img class="login-logo" src="{{ url_for('static', filename='logo-icon.png') }}" alt="StaySync logo">
+        <h1>Stay<span>Sync</span></h1>
+        <p>Rooms, rent and repairs for your boarding house, in one place.</p>
+    </section>
 
-        <form method="POST" action="{{ url_for('login') }}">
-            <div class="mb-3">
-                <label for="username" class="form-label">Username</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-person"></i></span>
-                    <input type="text" class="form-control" id="username" name="username" autofocus required>
+    <section class="login-form-side">
+        <div class="login-form">
+            <h2 class="mb-4">Sign in</h2>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" id="username" name="username" autocomplete="username" autofocus required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-key"></i></span>
+                        <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            </form>
+
+            {% if demo_mode %}
+            <div class="demo-logins mt-4">
+                <p class="small fw-semibold mb-1"><i class="bi bi-play-circle"></i> Live demo: pick an account</p>
+                <p class="text-muted small mb-2">Changes you make reset when the demo restarts.</p>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start" data-demo-user="admin" data-demo-pass="admin123"><i class="bi bi-house-gear"></i> Owner (admin)</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start" data-demo-user="maria" data-demo-pass="maria123"><i class="bi bi-person"></i> Tenant: Maria (student, room 101)</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start" data-demo-user="ana" data-demo-pass="ana123"><i class="bi bi-person-plus"></i> New tenant: Ana (first-time setup)</button>
                 </div>
             </div>
-            <div class="mb-4">
-                <label for="password" class="form-label">Password</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                    <input type="password" class="form-control" id="password" name="password" required>
-                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="#password" aria-label="Show password"><i class="bi bi-eye"></i></button>
-                </div>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
-        </form>
-
-        <p class="text-center text-muted small mt-4 mb-0">No account yet? Ask the owner to create one for you.</p>
-    </div>
+            <script>
+            document.querySelectorAll('[data-demo-user]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('username').value = btn.dataset.demoUser;
+                    document.getElementById('password').value = btn.dataset.demoPass;
+                    btn.closest('.login-form').querySelector('form').requestSubmit();
+                });
+            });
+            </script>
+            {% else %}
+            <p class="text-muted small mt-4 mb-0">No account yet? The owner creates your login when you move in.</p>
+            {% endif %}
+        </div>
+    </section>
+</div>
 </div>
 {% endblock %}

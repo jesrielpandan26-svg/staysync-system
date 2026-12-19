@@ -1,17 +1,12 @@
 {% extends 'base.html' %}
+{% from '_notice.html' import notice %}
 
 {% block content %}
 <h2 class="mb-3">Announcements</h2>
 
 {% for a in announcements %}
-<div class="card shadow-sm mb-3">
-    <div class="card-body">
-        <h5 class="card-title">{{ a.title }}</h5>
-        <p class="card-text">{{ a.message }}</p>
-        <small class="text-muted">Posted {{ a.date_posted }}</small>
-    </div>
-</div>
+    {{ notice(a) }}
 {% else %}
-<p class="text-muted">No announcements right now.</p>
+<div class="card card-body text-center text-muted py-5">No announcements yet. Notices from the owner will show up here.</div>
 {% endfor %}
 {% endblock %}

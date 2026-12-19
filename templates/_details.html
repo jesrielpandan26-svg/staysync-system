@@ -1,0 +1,12 @@
+{# Shared parts for the "Details" tables (no side scrolling on any screen).
+   Each record has a main row with the key info, and a hidden detail row under it.
+   static/main.js opens/closes the detail row when the Details button is clicked. #}
+{% macro details_button() %}
+    <button type="button" class="btn btn-sm btn-light details-btn" data-details-toggle aria-expanded="false">
+        <span>Details</span> <i class="bi bi-chevron-down"></i>
+    </button>
+{% endmacro %}
+
+{% macro item(label) %}
+    <div class="detail-item"><div class="detail-label">{{ label }}</div><div class="detail-value">{{ caller() }}</div></div>
+{% endmacro %}

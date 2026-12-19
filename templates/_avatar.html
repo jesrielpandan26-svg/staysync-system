@@ -1,0 +1,5 @@
+{# photo if there is one, otherwise the first letter of the name #}
+{% macro avatar(photo, name, cls='profile-thumb') %}
+    {% if photo %}<img src="{{ photo }}" alt="{{ name }}" class="{{ cls }}">
+    {% else %}<div class="{{ cls }}">{{ (name or '?')[0]|upper }}</div>{% endif %}
+{% endmacro %}

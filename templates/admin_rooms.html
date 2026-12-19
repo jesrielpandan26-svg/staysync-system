@@ -1,44 +1,96 @@
 {% extends 'base.html' %}
+{% from '_avatar.html' import avatar %}
+
+{# a small bed, like the one in the logo; "taken" beds are filled #}
+{% macro bed(taken) %}
+<svg class="bed {{ 'taken' if taken else 'free' }}" viewBox="0 0 32 22" role="img" aria-label="{{ 'Taken' if taken else 'Free' }} bed">
+    <rect x="2" y="2" width="3" height="18" rx="1.2"/>
+    <rect x="27" y="9" width="3" height="11" rx="1.2"/>
+    <rect x="5" y="11" width="22" height="5" rx="1.5"/>
+    <ellipse cx="10" cy="8.5" rx="3.6" ry="2.4"/>
+</svg>
+{% endmacro %}
 
 {% block content %}
-<h2 class="mb-3">Rooms</h2>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Rooms</h2>
+    <div class="small text-muted d-none d-sm-flex align-items-center gap-3">
+        <span class="d-inline-flex align-items-center gap-1">{{ bed(true) }} Taken</span>
+        <span class="d-inline-flex align-items-center gap-1">{{ bed(false) }} Free</span>
+    </div>
+</div>
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
         <h5 class="card-title">Add a room</h5>
         <form method="POST" class="row g-2">
             <div class="col-md-3"><input name="room_number" class="form-control" placeholder="Room number (e.g. 101)" required></div>
-            <div class="col-md-3"><input name="capacity" type="number" min="1" class="form-control" placeholder="Capacity" required></div>
+            <div class="col-md-3"><input name="capacity" type="number" min="1" class="form-control" placeholder="Beds (capacity)" required></div>
             <div class="col-md-3"><input name="monthly_rate" type="number" min="0" step="0.01" class="form-control" placeholder="Monthly rate" required></div>
-            <div class="col-md-3"><button class="btn btn-success w-100">Add Room</button></div>
+            <div class="col-md-3"><button class="btn btn-success w-100">Add room</button></div>
         </form>
     </div>
 </div>
 
-<div class="table-responsive">
-<table class="table table-striped bg-white shadow-sm align-middle">
-    <thead><tr><th>Room</th><th>Occupancy</th><th>Monthly rate</th><th></th></tr></thead>
-    <tbody>
-    {% for r in rooms %}
-        <tr>
-            <td>{{ r.room_number }}</td>
-            <td>
-                {{ r.occupancy }} / {{ r.capacity }}
-                {% if r.occupancy >= r.capacity %}<span class="badge bg-danger">Full</span>
-                {% else %}<span class="badge bg-success">Available</span>{% endif %}
-            </td>
-            <td>₱{{ '%.2f'|format(r.monthly_rate) }}</td>
-            <td class="text-end">
-                <form method="POST" action="{{ url_for('delete_room', number=r.room_number) }}"
-                                            onsubmit='return confirm({{ ("Delete room " ~ r.room_number ~ "?")|tojson }});'>
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
-            </td>
-        </tr>
-    {% else %}
-        <tr><td colspan="4" class="text-center text-muted">No rooms yet. Add your first room above.</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+<div class="room-map">
+{% for r in rooms %}
+    {% set full = r.occupancy >= r.capacity %}
+    <button type="button" class="room-tile {{ 'full' if full else ('empty' if r.occupancy == 0) }}"
+            data-bs-toggle="modal" data-bs-target="#room-{{ loop.index }}">
+        <span class="d-flex justify-content-between align-items-start w-100">
+            <span class="room-no">{{ r.room_number }}</span>
+            {% if full %}<span class="badge bg-danger">Full</span>
+            {% elif r.occupancy == 0 %}<span class="badge bg-primary">Empty</span>
+            {% else %}<span class="badge bg-success">{{ r.capacity - r.occupancy }} free</span>{% endif %}
+        </span>
+        <span class="beds">{% for i in range(r.capacity) %}{{ bed(i < r.occupancy) }}{% endfor %}</span>
+        <span class="small text-muted">{{ r.occupancy }} of {{ r.capacity }} beds taken &nbsp;|&nbsp; ₱{{ '{:,.0f}'.format(r.monthly_rate) }}/month</span>
+    </button>
+
+    <div class="modal fade" id="room-{{ loop.index }}" tabindex="-1" aria-labelledby="room-title-{{ loop.index }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="room-title-{{ loop.index }}">Room {{ r.room_number }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="beds mb-2">{% for i in range(r.capacity) %}{{ bed(i < r.occupancy) }}{% endfor %}</div>
+                    <p class="text-muted">{{ r.occupancy }} of {{ r.capacity }} beds taken. Room rate ₱{{ '{:,.2f}'.format(r.monthly_rate) }} a month.</p>
+                    <ul class="mini-list">
+                    {% for t in r.occupants %}
+                        <li>
+                            <a class="d-flex align-items-center gap-2 text-reset text-decoration-none" href="{{ url_for('admin_tenant_profile', tenant_id=t.tenant_id) }}">
+                                {{ avatar(t.photo_url, t.name) }}
+                                <span><strong>{{ t.name }}</strong>
+                                    <span class="d-block small text-muted">{{ t.tenant_type.replace('Tenant', '') }}{% if t.bed_number %}, bed {{ t.bed_number }}{% endif %}</span></span>
+                            </a>
+                            <span class="text-end small"><span class="fw-semibold">₱{{ '{:,.2f}'.format(t.bill) }}</span><br>
+                                {% if t.payment_status == 'Paid' %}<span class="badge bg-success">Paid</span>{% else %}<span class="badge bg-warning">Unpaid</span>{% endif %}</span>
+                        </li>
+                    {% else %}
+                        <li class="text-muted">Nobody lives here yet.</li>
+                    {% endfor %}
+                    </ul>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    {% if r.occupancy == 0 %}
+                    <form method="POST" action="{{ url_for('delete_room', number=r.room_number) }}"
+                          onsubmit='return confirm({{ ("Delete room " ~ r.room_number ~ "?")|tojson }});'>
+                        <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Delete room</button>
+                    </form>
+                    {% else %}
+                    <span class="small text-muted">A room can be deleted once it is empty.</span>
+                    {% endif %}
+                    {% if not full %}
+                    <a href="{{ url_for('add_tenant', room=r.room_number) }}" class="btn btn-success"><i class="bi bi-person-plus"></i> Add tenant here</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="card card-body text-center text-muted py-5">No rooms yet. Add your first room above.</div>
+{% endfor %}
 </div>
 {% endblock %}

@@ -1,0 +1,17 @@
+# Render blueprint for the StaySync live demo (free plan).
+# The demo data is re-created every time the app starts, so whatever visitors
+# change is wiped on the next restart (Render restarts free apps after they sleep).
+services:
+  - type: web
+    name: staysync-demo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python seed_demo.py && gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEMO_MODE
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.8"

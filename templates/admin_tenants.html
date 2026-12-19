@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% from '_avatar.html' import avatar %}
+{% from '_details.html' import details_button, item %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -6,43 +8,68 @@
     <a href="{{ url_for('add_tenant') }}" class="btn btn-success">+ Add Tenant</a>
 </div>
 
-<form method="GET" class="input-group mb-3">
-    <input name="q" value="{{ q }}" class="form-control" placeholder="Search by name, room, or contact">
+<form method="GET" class="input-group mb-3" role="search">
+    <span class="input-group-text"><i class="bi bi-search"></i></span>
+    <input name="q" value="{{ q }}" class="form-control" placeholder="Search by ID, name, room, or contact"
+           data-live-search="#tenantTable" autocomplete="off">
     <button class="btn btn-outline-secondary">Search</button>
 </form>
+<p class="small text-muted mb-2" data-live-count></p>
 
 <div class="table-responsive">
-<table class="table table-striped bg-white shadow-sm align-middle">
+<table class="table data-table align-middle" id="tenantTable">
     <thead>
-        <tr><th>Name</th><th>Type</th><th>Room</th><th>Contact</th><th>Monthly bill</th><th>Status</th><th></th></tr>
+        <tr><th>Tenant</th><th class="d-none d-md-table-cell">Room</th><th>Status</th><th class="text-end"></th></tr>
     </thead>
     <tbody>
     {% for t in tenants %}
-        <tr>
-            <td>{{ t.name }}</td>
-            <td>{{ t.tenant_type.replace('Tenant', '') }}</td>
-            <td>{{ t.room_number }}</td>
-            <td>{{ t.contact_number }}</td>
-            <td>₱{{ '%.2f'|format(t.bill) }}</td>
+        <tr class="main-row" data-search="{{ [t.tenant_id, t.name, t.room_number, t.contact_number, t.tenant_type]|join(' ')|lower }}">
+            <td>
+                <a href="{{ url_for('admin_tenant_profile', tenant_id=t.tenant_id) }}" class="d-flex align-items-center gap-2 text-decoration-none text-reset">
+                    {{ avatar(t.photo_url, t.name) }}
+                    <span>
+                        <span class="fw-semibold">{{ t.name }}</span>
+                        <span class="d-block small text-muted">{{ t.tenant_type.replace('Tenant', '') }}<span class="d-md-none"> &middot; Room {{ t.room_number }}</span></span>
+                        {% if not t.has_profile %}<span class="badge bg-light text-muted border">Profile not set up</span>{% endif %}
+                    </span>
+                </a>
+            </td>
+            <td class="d-none d-md-table-cell">{{ t.room_number }}</td>
             <td>
                 {% if t.payment_status == 'Paid' %}<span class="badge bg-success">Paid</span>
                 {% else %}<span class="badge bg-warning text-dark">Unpaid</span>{% endif %}
             </td>
-            <td class="text-end text-nowrap">
-                {% if t.payment_status != 'Paid' %}
-                <form method="POST" action="{{ url_for('mark_paid', tenant_id=t.tenant_id) }}" class="d-inline">
-                    <button class="btn btn-sm btn-outline-success">Mark paid</button>
-                </form>
-                {% endif %}
-                <a href="{{ url_for('edit_tenant', tenant_id=t.tenant_id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="POST" action="{{ url_for('delete_tenant', tenant_id=t.tenant_id) }}" class="d-inline"
-                    onsubmit='return confirm({{ ("Delete " ~ t.name ~ " and their login?")|tojson }});'>                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
+            <td class="text-end">{{ details_button() }}</td>
+        </tr>
+        <tr class="detail-row" hidden>
+            <td colspan="4">
+                <div class="detail-grid">
+                    {% call item('Tenant ID') %}{{ t.tenant_id }}{% endcall %}
+                    {% call item('Type') %}{{ t.tenant_type.replace('Tenant', '') }}{% endcall %}
+                    {% call item('Room') %}{{ t.room_number }}{% if t.bed_number %}, bed {{ t.bed_number }}{% endif %}{% endcall %}
+                    {% call item('Contact') %}{{ t.contact_number }}{% endcall %}
+                    {% call item('Monthly bill') %}₱{{ '%.2f'|format(t.bill) }}{% endcall %}
+                    {% call item('Move-in date') %}{{ t.move_in_date }}{% endcall %}
+                </div>
+                <div class="detail-actions">
+                    {% if t.payment_status != 'Paid' %}
+                    <form method="POST" action="{{ url_for('mark_paid', tenant_id=t.tenant_id) }}">
+                        <button class="btn btn-sm btn-outline-success"><i class="bi bi-check2"></i> Mark paid</button>
+                    </form>
+                    {% endif %}
+                    <a href="{{ url_for('admin_tenant_profile', tenant_id=t.tenant_id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-person"></i> Profile</a>
+                    <a href="{{ url_for('edit_tenant', tenant_id=t.tenant_id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                    <form method="POST" action="{{ url_for('archive_tenant', tenant_id=t.tenant_id) }}"
+                        onsubmit='return confirm({{ ("Move " ~ t.name ~ " to the archive? Their login will stop working. You can restore them from the Archive page.")|tojson }});'>
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-archive"></i> Delete</button>
+                    </form>
+                </div>
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="7" class="text-center text-muted">No tenants found.</td></tr>
+        <tr><td colspan="4" class="text-center text-muted">No tenants found.</td></tr>
     {% endfor %}
+        <tr class="live-empty" hidden><td colspan="4" class="text-center text-muted">No tenant matches your search.</td></tr>
     </tbody>
 </table>
 </div>

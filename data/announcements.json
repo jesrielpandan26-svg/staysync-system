@@ -1,1 +1,14 @@
-[]
+[
+    {
+        "announcement_id": "a1",
+        "title": "Monthly rent due",
+        "message": "Please pay your rent on or before the 5th of every month.",
+        "date_posted": "2026-11-01"
+    },
+    {
+        "announcement_id": "a2",
+        "title": "House rules reminder",
+        "message": "Quiet hours are from 10 PM to 6 AM. Thank you for your cooperation.",
+        "date_posted": "2026-11-15"
+    }
+]

@@ -1,13 +1,44 @@
 [
     {
         "tenant_id": "t1",
-        "name": "trishia",
-        "contact_number": "09452419357",
+        "name": "Maria Santos",
+        "contact_number": "09171234567",
         "room_number": "101",
-        "move_in_date": "2026-11-22",
+        "move_in_date": "2026-09-01",
         "payment_status": "Paid",
         "tenant_type": "StudentTenant",
-        "school": "4000",
-        "discount_rate": 0.02
+        "school": "University of Mindanao",
+        "discount_rate": 0.1
+    },
+    {
+        "tenant_id": "t2",
+        "name": "Juan Dela Cruz",
+        "contact_number": "09181234567",
+        "room_number": "102",
+        "move_in_date": "2026-10-05",
+        "payment_status": "Unpaid",
+        "tenant_type": "RegularTenant",
+        "deposit": 4000.0
+    },
+    {
+        "tenant_id": "t3",
+        "name": "Ana Reyes",
+        "contact_number": "09191234567",
+        "room_number": "103",
+        "move_in_date": "2026-11-01",
+        "payment_status": "Unpaid",
+        "tenant_type": "BedspaceTenant",
+        "bed_number": 2
+    },
+    {
+        "tenant_id": "t4",
+        "name": "Pedro Garcia",
+        "contact_number": "09201234567",
+        "room_number": "104",
+        "move_in_date": "2026-08-15",
+        "payment_status": "Paid",
+        "tenant_type": "RegularTenant",
+        "deposit": 5000.0,
+        "archived_on": "2026-12-16"
     }
 ]

@@ -1,0 +1,14 @@
+{# One announcement with a calendar-style date chip. Used by the owner and tenant pages. #}
+{% macro notice(a) %}
+<div class="card notice mb-3 {{ 'is-new' if a.is_new }}">
+    <div class="date-chip" aria-label="Posted {{ a.date_posted }}">
+        <span class="m">{{ a.date_posted|month_abbr }}</span>
+        <span class="d">{{ a.date_posted[8:10]|int }}</span>
+    </div>
+    <div class="flex-grow-1">
+        <h5>{{ a.title }} {% if a.is_new %}<span class="badge bg-primary align-middle">New</span>{% endif %}</h5>
+        <p>{{ a.message }}</p>
+    </div>
+    {{ caller() if caller }}
+</div>
+{% endmacro %}
